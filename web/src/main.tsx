@@ -25,7 +25,7 @@ const Router = STATIC_DEMO ? HashRouter : BrowserRouter
 
 function App() {
   return (
-    <Router>
+    <Router basename={STATIC_DEMO ? undefined : import.meta.env.BASE_URL.replace(/\/$/, '') || undefined}>
       <AuthProvider>
         <Routes>
           <Route path="/login" element={<Login />} />

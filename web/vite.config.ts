@@ -3,9 +3,11 @@ import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 
 const STATIC_DEMO = process.env.VITE_STATIC_DEMO === '1'
+// Yayın alt yolu: '/grin/' gibi; başında ve sonunda '/' olmalı. Varsayılan kök.
+const BASE = process.env.VITE_BASE || '/'
 
 export default defineConfig({
-  base: STATIC_DEMO ? './' : '/',
+  base: STATIC_DEMO ? './' : BASE,
   plugins: [
     react(),
     VitePWA({
@@ -19,15 +21,16 @@ export default defineConfig({
         theme_color: '#14301F',
         background_color: '#F4F6F1',
         display: 'standalone',
-        start_url: '/',
+        start_url: BASE,
+        scope: BASE,
         lang: 'tr',
         icons: [
-          { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
-          { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
+          { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
         ],
       },
       workbox: {
-        navigateFallbackDenylist: [/^\/api\//, /^\/ws\//],
+        navigateFallbackDenylist: [/\/api\//, /\/ws\//],
         runtimeCaching: [
           {
             urlPattern: /^https:\/\/fonts\.(googleapis|gstatic)\.com\/.*/i,

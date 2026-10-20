@@ -61,3 +61,7 @@ GRIN Takip - Degisiklikler (sade liste; yeni kayit en alta)
 [20 Ekim 2026] Konumsuz veri kaybolmasi duzeltildi
   - Sunucu, GPS konumu olmayan paketleri kaydedemiyor, sessizce atiyordu. Yeni modul yazilimi
     GPS yokken konum gondermedigi icin tum veri kaybolacakti. Duzeltildi ve denendi.
+
+[20 Ekim 2026] Web uygulamasi bir alt adreste calisabiliyor
+  - Uygulama artik apps.finale.com.tr/grin/ gibi bir alt adreste de dogru calisiyor
+    (sayfalar, harita, giris, fotograflar). Mac'teki kurulum eskisi gibi kok adreste calisir.

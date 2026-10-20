@@ -5,7 +5,11 @@ import type {
 } from './types'
 import * as mock from './mock'
 
-export const API_BASE: string = (import.meta.env.VITE_API_BASE as string | undefined) || '/api/v1'
+// Uygulamanın yayın alt yolu (ör. '/grin/'); derlemede VITE_BASE ile verilir, varsayılan '/'
+export const BASE: string = import.meta.env.BASE_URL
+export const API_BASE: string = (import.meta.env.VITE_API_BASE as string | undefined) || `${BASE}api/v1`
+/** Sunucunun kök adresle döndürdüğü yolları (ör. /api/v1/uploads/...) alt yola taşır */
+export function appUrl(p: string): string { return p.startsWith('/api/') ? BASE.replace(/\/$/, '') + p : p }
 const TOKEN_KEY = 'grin.token'
 const USER_KEY = 'grin.user'
 
@@ -86,7 +90,7 @@ async function request<T>(method: string, path: string, body?: unknown, demo?: (
   }
   if (r.status === 401 && path !== '/auth/login') {
     clearAuth()
-    window.location.href = STATIC_DEMO ? '#/login' : '/login'
+    window.location.href = STATIC_DEMO ? '#/login' : `${BASE}login`
     throw new ApiError(401, 'Oturum süresi doldu')
   }
   if (!r.ok) {

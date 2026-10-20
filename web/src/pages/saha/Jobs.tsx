@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { api } from '../../api'
+import { api, appUrl } from '../../api'
 import { useAuth } from '../../auth'
 import { useAsync } from '../../hooks'
 import { DEFAULT_CENTER, FitTo, MapContainer, Swath, Tiles, geoPoints } from '../../components/Map'
@@ -148,7 +148,7 @@ export function JobCard() {
       <div className="field">
         <label>Fotoğraflar</label>
         <div className="photos">
-          {(x.photos ?? []).map((p, i) => <img key={i} src={p} alt={`Fotoğraf ${i + 1}`} />)}
+          {(x.photos ?? []).map((p, i) => <img key={i} src={appUrl(p)} alt={`Fotoğraf ${i + 1}`} />)}
         </div>
         <input ref={fileRef} type="file" accept="image/*" capture="environment" style={{ display: 'none' }} onChange={(e) => { const f = e.target.files?.[0]; if (f) addPhoto(f); e.target.value = '' }} />
         <button type="button" className="btn" onClick={() => fileRef.current?.click()}>+ Fotoğraf ekle</button>

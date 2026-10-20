@@ -7,7 +7,7 @@ type Listener = (msg: LiveMessage) => void
 
 export function wsUrl(): string {
   const proto = location.protocol === 'https:' ? 'wss' : 'ws'
-  return `${proto}://${location.host}/ws/live?token=${encodeURIComponent(getToken() ?? '')}`
+  return `${proto}://${location.host}${import.meta.env.BASE_URL}ws/live?token=${encodeURIComponent(getToken() ?? '')}`
 }
 
 /** Canlı akışa abone ol. Dönen fonksiyon aboneliği kapatır. */
