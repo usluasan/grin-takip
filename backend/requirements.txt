@@ -1,17 +1,19 @@
-fastapi>=0.115
-uvicorn[standard]>=0.30
-sqlalchemy>=2.0
-geoalchemy2>=0.15
-psycopg[binary]>=3.1
-pydantic>=2.5
-pydantic-settings>=2.0
-PyJWT>=2.8
-bcrypt>=4.1
-paho-mqtt>=2.0
-shapely>=2.0
-pyproj>=3.6
-python-multipart>=0.0.9
-websockets>=12
-httpx>=0.27
-pytest>=8
-email-validator>=2
+# Sürümler sabit: 2026-10-20'de Docker'da (Python 3.12) test edilen kurulum (pytest 15/15).
+# Güncellerken: sürümü değiştir → docker compose build → pytest → commit.
+fastapi==0.143.1
+uvicorn[standard]==0.54.0
+sqlalchemy==2.1.4
+geoalchemy2==0.20.0
+psycopg[binary]==3.3.6
+pydantic==2.14.1
+pydantic-settings==2.16.0
+PyJWT==2.15.1
+bcrypt==5.0.0
+paho-mqtt==2.1.0
+shapely==2.2.0
+pyproj==3.8.0
+python-multipart==0.0.32
+websockets==17.2
+httpx==0.28.1
+pytest==9.1.1
+email-validator==2.3.0

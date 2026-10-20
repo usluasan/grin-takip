@@ -2,3 +2,5 @@ __pycache__/
 *.pyc
 tests/
 .pytest_cache/
+DEPLOYMENT_PRIVATE.md
+.env*

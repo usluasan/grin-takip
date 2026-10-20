@@ -65,3 +65,10 @@ GRIN Takip - Degisiklikler (sade liste; yeni kayit en alta)
 [20 Ekim 2026] Web uygulamasi bir alt adreste calisabiliyor
   - Uygulama artik apps.finale.com.tr/grin/ gibi bir alt adreste de dogru calisiyor
     (sayfalar, harita, giris, fotograflar). Mac'teki kurulum eskisi gibi kok adreste calisir.
+
+[20 Ekim 2026] Sunucuya kurulum hazirligi (apps.finale.com.tr/grin/)
+  - Sunucu kurulum dosyalari hazirlandi ve Mac'te sunucuya benzer sekilde denendi.
+  - Kartlar ileride 4G'den veriyi web ile ayni guvenli adresten (443) yollayabilecek;
+    ayrica port acmaya gerek kalmayacak. Bu yol Mac'te bir test cihaziyla denendi.
+  - Finale oturumuyla ortak calisma notu acildi; iki taraf birbirinin ayarlarini kontrol etti.
+  - Henuz sunucuya bir sey kurulmadi: SSH anahtari bekleniyor.

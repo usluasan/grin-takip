@@ -1,0 +1,112 @@
+# GRIN Takip — sunucu (production) yığını.
+# Sunucuda: /opt/docker/grin  (Compose proje adı: grin)
+#   docker compose --env-file .env.production -p grin up -d --build --wait
+# Dışarıya port AÇILMAZ: web, paylaşılan "docker-network" ağından apps-gateway üzerinden yayınlanır
+# (https://apps.finale.com.tr/grin/). MQTT şimdilik yalnız iç ağda — 4G cihazlar için port ikinci adımda.
+name: grin
+
+x-backend-env: &backend-env
+  DATABASE_URL: postgresql+psycopg://grin:${DB_PASSWORD:?}@grin-db:5432/grin
+  MQTT_HOST: grin-mqtt
+  MQTT_PORT: 1883
+  MQTT_ADMIN_USER: ${MQTT_ADMIN_USER:-grin-api}
+  MQTT_ADMIN_PASSWORD: ${MQTT_ADMIN_PASSWORD:?}
+
+services:
+  grin-db:
+    # timescale/timescaledb-ha:pg16 — 2026-10-20'de test edilen imaj, özetle sabit
+    image: timescale/timescaledb-ha@sha256:9c6c86701e9b9ea0d7af055338443cd66741528406fa383e5de5171d2a7a366b
+    environment:
+      POSTGRES_USER: grin
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?}
+      POSTGRES_DB: grin
+    volumes:
+      - db_data:/home/postgres/pgdata/data
+      - ../backend/db/init.sql:/docker-entrypoint-initdb.d/01_init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U grin -d grin"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    networks: [app]
+    restart: unless-stopped
+
+  grin-mqtt:
+    # eclipse-mosquitto:2 (2.1.2) — özetle sabit
+    image: eclipse-mosquitto@sha256:38c0da4f2ef84284d47b3b3eeea1cb3bdeabe81ee10caf0cd5c5ff61ee3ea408
+    volumes:
+      - ../backend/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ../backend/mosquitto/acl:/mosquitto/config/acl:ro
+      - mqtt_data:/mosquitto/data
+      - mqtt_passwd:/mosquitto/passwd
+    # ports: 4G cihazlar için ikinci adımda (güvenlik duvarı kararı sonrası)
+    networks: [app]
+    restart: unless-stopped
+
+  grin-api:
+    build: ../backend
+    image: grin-api:${GRIN_VERSION:?}
+    environment:
+      <<: *backend-env
+      MQTT_PASSWD_FILE: /mosquitto/passwd/passwd
+      JWT_SECRET: ${JWT_SECRET:?}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:?}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?}
+      SEED_DEMO: "0"
+      CORS_ORIGINS: ${PUBLIC_ORIGIN:?}
+    volumes:
+      - mqtt_passwd:/mosquitto/passwd
+      - uploads:/data/uploads
+    depends_on:
+      grin-db: { condition: service_healthy }
+      grin-mqtt: { condition: service_started }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    networks: [app]
+    restart: unless-stopped
+
+  grin-ingest:
+    image: grin-api:${GRIN_VERSION:?}
+    command: ["python", "-m", "app.ingest"]
+    environment:
+      <<: *backend-env
+    depends_on:
+      grin-db: { condition: service_healthy }
+      grin-api: { condition: service_healthy }   # imaj api ile derlenir; parola dosyasını api yazar
+    networks: [app]
+    restart: unless-stopped
+
+  grin-web:
+    build:
+      context: ../web
+      args:
+        VITE_BASE: /grin/
+    image: grin-web:${GRIN_VERSION:?}
+    depends_on:
+      grin-api: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    networks:
+      app: {}
+      npm:
+        aliases: [grin-web]
+    restart: unless-stopped
+
+networks:
+  app: {}
+  npm:
+    external: true
+    name: docker-network
+
+volumes:
+  db_data:
+  mqtt_data:
+  mqtt_passwd:
+  uploads:

@@ -1,2 +1,4 @@
 node_modules
 dist
+DEPLOYMENT_PRIVATE.md
+.env*

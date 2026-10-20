@@ -35,3 +35,9 @@ uploads/
 build/
 *.bin
 *.elf
+
+# Firmware gizli ayarları (secrets.example.h repoda kalır)
+firmware/**/secrets.h
+
+# Sunucu erişim rehberi (parola içerir) — repoya ve build context'ine girmez
+DEPLOYMENT_PRIVATE.md

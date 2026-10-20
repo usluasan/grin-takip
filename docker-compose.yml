@@ -54,6 +54,9 @@ services:
         condition: service_started
     ports:
       - "8000:8000"
+    networks:
+      default:
+        aliases: [grin-api]   # web/nginx.conf bu adı kullanır
     restart: unless-stopped
 
   ingest:
