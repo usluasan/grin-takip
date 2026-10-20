@@ -76,3 +76,8 @@ GRIN Takip - Degisiklikler (sade liste; yeni kayit en alta)
 [20 Ekim 2026] Surum v0.2.0 Davis
   - Sunucuya kurulum hazirligi yeni surum olarak isaretlendi. Modulun yeni yazilimi bu surumde yok
     (kart takilip denenince ayrica eklenecek).
+
+[20 Ekim 2026] Yeni makine eklemek otomatik (surum v0.2.1 Davis)
+  - Web'den makine eklenince sistem yeni cihazi birkac saniye icinde kendiliginden taniyor;
+    sunucuda komut calistirmaya gerek yok. Denendi: yeni cihaz 6,5 saniyede baglandi.
+  - Not: sunucunun saati 36 dakika geri. Duzeltilmesi gerekiyor (IT / sunucu yoneticisi).

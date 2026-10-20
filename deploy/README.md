@@ -70,7 +70,10 @@ sudo docker compose --env-file .env.production -p grin up -d --build --wait
 
 ## Bilinen
 
-- Yeni makine eklenince broker'ın parola dosyasını yeniden okuması gerekir:
-  `sudo docker compose --env-file .env.production -p grin kill -s HUP grin-mqtt`
+- Yeni makine eklemek otomatik: web'de makine eklenince (ya da token yenilenince/silinince) `grin-mqtt` içindeki
+  `baslat.sh` parola dosyasının değiştiğini ~2 sn içinde görür ve broker'a HUP gönderir; elle komut gerekmez.
+  Log: `sudo docker compose --env-file .env.production -p grin logs grin-mqtt | grep baslat.sh`
+- Sunucu saati 2026-10-20'de 36 dk geriydi (NTP eşitlenmiyor). Oturum kapanma (10 dk) ve "çevrimdışı" hesapları
+  sunucu saatine göre yapılır → düzeltilmeli (sudo/IT).
 - Firmware'in 443/WebSocket ile bağlanması henüz yazılmadı (şu an düz MQTT 1883 ile yazılmış).
 - `SEED_DEMO=0`: demo veri yok; yönetici `.env.production`'daki `ADMIN_EMAIL` / `ADMIN_PASSWORD` ile girer.

@@ -147,3 +147,15 @@ MINOR: sunucuya kurulum hazırlığı — web alt yolda (`/grin/`) çalışıyor
 | Sunucu (apps.finale.com.tr) | test edilmedi — SSH anahtarı bekleniyor |
 | Firmware'den WSS bağlantı | yazılmadı |
 
+
+---
+
+## v0.2.1 Davis — 20 Ekim 2026
+
+PATCH: yeni cihaz ekleme otomatik (G018). MQTT konteyneri `backend/mosquitto/baslat.sh` ile açılır, parola dosyası değişince broker'a HUP gönderir.
+
+| Parça | Sonuç |
+|---|---|
+| Yeni makine → cihaz bağlantısı (elle HUP yok) | ✅ 6,5 sn'de bağlandı, paket DB'de (yerel) |
+| Boş ortamla üretim yığını | ✅ pwfile hatası 0, MQTT yeniden başlama 0 |
+| Sunucu | kurulum bu sürümle yapılıyor |

@@ -124,7 +124,7 @@ npm run build
 
 Adım 2'deki aynı `docker compose` yığını, sahibinin kendi sunucusunda ayrı bir Docker yığını olarak çalışacak. Kurmadan önce `.env` içindeki `DB_PASSWORD`, `JWT_SECRET`, `MQTT_ADMIN_PASSWORD`, `ADMIN_PASSWORD` değiştirilir, `SEED_DEMO=0` yapılır; modüllerin bağlanması için 1883 portu açılır. Dışa açarken 8080/8000 önüne HTTPS, MQTT için TLS 8883 — pilot sonrası.
 
-Yeni makine ekleme ve cihaz token'ı: `backend/README.md` §3.
+Yeni makine ekleme ve cihaz token'ı: `backend/README.md` §3. Makine eklenince MQTT sunucusu yeni cihazı ~2 sn içinde kendiliğinden tanır (`backend/mosquitto/baslat.sh`); `kill -s HUP` gerekmez.
 
 ## 6b. Sunucu kurulumu (apps.finale.com.tr/grin/)
 

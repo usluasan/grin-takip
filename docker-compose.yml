@@ -24,8 +24,10 @@ services:
     volumes:
       - ./backend/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
       - ./backend/mosquitto/acl:/mosquitto/config/acl:ro
+      - ./backend/mosquitto/baslat.sh:/mosquitto/config/baslat.sh:ro
       - mqtt_data:/mosquitto/data
       - mqtt_passwd:/mosquitto/passwd
+    command: ["sh", "/mosquitto/config/baslat.sh"]   # parola dosyası değişince otomatik HUP
     ports:
       - "1883:1883"
     restart: unless-stopped

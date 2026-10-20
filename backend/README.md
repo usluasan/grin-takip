@@ -18,11 +18,8 @@ Sağlık: `curl http://localhost:8000/health` · Swagger: `http://localhost:8000
 
 `api` açılışta `/mosquitto/passwd/passwd` dosyasına `grin-api` kullanıcısını ve her yeni cihazı
 `mosquitto_passwd` uyumlu `$7$101$<salt>$<hash>` (PBKDF2-SHA512) biçiminde yazar.
-Mosquitto bu dosyayı **yalnızca açılışta ve SIGHUP ile** okur; cihaz ekledikten sonra:
-
-```bash
-docker compose kill -s HUP mqtt
-```
+Mosquitto bu dosyayı **yalnızca açılışta ve SIGHUP ile** okur. `backend/mosquitto/baslat.sh` (mqtt konteynerinin
+başlatıcısı) dosyanın değiştiğini ~2 sn içinde görüp HUP'u **kendisi** gönderir; elle komut gerekmez.
 
 İlk `up` sırasında dosya henüz yokken `mqtt` birkaç kez yeniden başlayabilir (restart policy);
 `api` dosyayı yazdıktan sonra kendiliğinden ayağa kalkar. Pilotta kolaylık isteniyorsa
@@ -57,7 +54,7 @@ curl -s -X POST localhost:8000/api/v1/customers/1/sites -H "Authorization: Beare
 # Makine → device_token YALNIZCA bu yanıtta döner, firmware'e yaz
 curl -s -X POST localhost:8000/api/v1/customers/1/machines -H "Authorization: Bearer $TOKEN" \
   -H 'Content-Type: application/json' -d '{"name":"GRIN-03","model":"GRIN HWL 46","cut_width_cm":46,"device_id":"GRIN-03"}'
-docker compose kill -s HUP mqtt   # broker yeni cihazı tanısın
+# broker yeni cihazı ~2 sn içinde kendiliğinden tanır (baslat.sh)
 
 # Token yenileme / atama / kesme genişliği
 curl -s -X PATCH localhost:8000/api/v1/machines/3 -H "Authorization: Bearer $TOKEN" \

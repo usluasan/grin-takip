@@ -37,8 +37,10 @@ services:
     volumes:
       - ../backend/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
       - ../backend/mosquitto/acl:/mosquitto/config/acl:ro
+      - ../backend/mosquitto/baslat.sh:/mosquitto/config/baslat.sh:ro
       - mqtt_data:/mosquitto/data
       - mqtt_passwd:/mosquitto/passwd
+    command: ["sh", "/mosquitto/config/baslat.sh"]   # parola dosyası değişince otomatik HUP (yeni cihaz hemen bağlanır)
     # ports: 4G cihazlar için ikinci adımda (güvenlik duvarı kararı sonrası)
     networks: [app]
     restart: unless-stopped
