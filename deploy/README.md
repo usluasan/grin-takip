@@ -1,5 +1,7 @@
 # GRIN Takip — sunucuya kurulum (apps.finale.com.tr/grin/)
 
+**Durum:** 2026-10-20 yayında — v0.2.1 Davis (1b71103), `/opt/docker/grin`, proje `grin`. NPM Advanced içeriği Finale ile ortak (`~/Projects/ortak-sunucu/NPM-SON.conf`, önceki hali `npm-yedek-20-ekim.txt`).
+
 Sunucu ve NPM bilgileri parola içeren özel rehberdedir (`~/Downloads/DEPLOYMENT_PRIVATE.md`, repoya GİRMEZ).
 Finale ile paylaşılan altyapı kararları: `~/Projects/ortak-sunucu/CALISMA-NOTU.md` (parolasız ortak not).
 

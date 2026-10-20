@@ -81,3 +81,7 @@ GRIN Takip - Degisiklikler (sade liste; yeni kayit en alta)
   - Web'den makine eklenince sistem yeni cihazi birkac saniye icinde kendiliginden taniyor;
     sunucuda komut calistirmaya gerek yok. Denendi: yeni cihaz 6,5 saniyede baglandi.
   - Not: sunucunun saati 36 dakika geri. Duzeltilmesi gerekiyor (IT / sunucu yoneticisi).
+
+[20 Ekim 2026] GRIN internette yayinda
+  - https://apps.finale.com.tr/grin/ adresinden aciliyor. Finale de ayni adreste /finale/ altinda.
+  - Kartlarin 4G ile baglanacagi guvenli adres de hazir (443). Kart yazilimi bu adrese gore guncellenecek.

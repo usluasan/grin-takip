@@ -158,4 +158,5 @@ PATCH: yeni cihaz ekleme otomatik (G018). MQTT konteyneri `backend/mosquitto/bas
 |---|---|
 | Yeni makine → cihaz bağlantısı (elle HUP yok) | ✅ 6,5 sn'de bağlandı, paket DB'de (yerel) |
 | Boş ortamla üretim yığını | ✅ pwfile hatası 0, MQTT yeniden başlama 0 |
-| Sunucu | kurulum bu sürümle yapılıyor |
+| Sunucu (apps.finale.com.tr/grin/) | ✅ 2026-10-20 yayında: 5 konteyner sağlıklı; dışarıdan /grin/ 200, API 401, derin link, wss /grin/mqtt 101, MQTT/WSS 443 sahte kimliği reddediyor |
+| Sunucu saati | ❌ 36 dk geri (NTP); düzeltme komutu Hasan'da |
