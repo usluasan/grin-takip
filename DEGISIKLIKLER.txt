@@ -57,3 +57,7 @@ GRIN Takip - Degisiklikler (sade liste; yeni kayit en alta)
   - Modul "montaj yuksekligi kalibre edildi" bilgisini yollayabilecek; sunucu bunu artik kabul ediyor.
   - Bu, yeni ana yazilimin (fw 0.4.0) ihtiyaci. Ana yazilimin kendisi karta yuklenip denendikten
     sonra ayrica kaydedilecek.
+
+[20 Ekim 2026] Konumsuz veri kaybolmasi duzeltildi
+  - Sunucu, GPS konumu olmayan paketleri kaydedemiyor, sessizce atiyordu. Yeni modul yazilimi
+    GPS yokken konum gondermedigi icin tum veri kaybolacakti. Duzeltildi ve denendi.

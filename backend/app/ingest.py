@@ -141,7 +141,8 @@ TELEMETRY_SQL = text("""
 INSERT INTO telemetry (time, device_id, geom, fix, hacc, spd, hdg, h_pre, h_post, us_pre, us_post,
                        vib, state, temp, hum, soil, bat, seq)
 VALUES (:time, :device_id,
-        CASE WHEN :lat IS NULL THEN NULL ELSE ST_SetSRID(ST_MakePoint(:lon, :lat), 4326)::geography END,
+        CASE WHEN CAST(:lat AS double precision) IS NULL THEN NULL
+             ELSE ST_SetSRID(ST_MakePoint(CAST(:lon AS double precision), CAST(:lat AS double precision)), 4326)::geography END,
         :fix, :hacc, :spd, :hdg, :h_pre, :h_post, :us_pre, :us_post, :vib, :state, :temp, :hum,
         CAST(:soil AS jsonb), :bat, :seq)
 """)
