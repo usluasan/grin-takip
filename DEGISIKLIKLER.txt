@@ -72,3 +72,7 @@ GRIN Takip - Degisiklikler (sade liste; yeni kayit en alta)
     ayrica port acmaya gerek kalmayacak. Bu yol Mac'te bir test cihaziyla denendi.
   - Finale oturumuyla ortak calisma notu acildi; iki taraf birbirinin ayarlarini kontrol etti.
   - Henuz sunucuya bir sey kurulmadi: SSH anahtari bekleniyor.
+
+[20 Ekim 2026] Surum v0.2.0 Davis
+  - Sunucuya kurulum hazirligi yeni surum olarak isaretlendi. Modulun yeni yazilimi bu surumde yok
+    (kart takilip denenince ayrica eklenecek).

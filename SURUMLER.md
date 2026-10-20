@@ -14,7 +14,7 @@ Yeni sürüm EN ALTA eklenir. Güncel sürüm ayrıca `SURUM` dosyasında tek sa
 | MAJOR (v**1**.0.0) | Veri yapısı / paket sözleşmesi değişimi, geriye uyumsuz değişiklik | Yeni ad |
 
 Kodadlar botanikçi ve ziraatçıların soyadlarıdır; kullanılmış ad tekrar kullanılmaz.
-Kullanılanlar: Borlaug (Norman Borlaug, ziraatçı).
+Kullanılanlar: Borlaug (Norman Borlaug, ziraatçı) · Davis (Peter H. Davis, *Flora of Turkey* botanikçisi).
 
 ## Bir şeyi bulmak ve geri dönmek
 
@@ -120,3 +120,30 @@ PATCH: oturum kapatma hatası düzeltildi (G011). Kayıtlar: G011–G012.
 | Saha ekleme API'si (poligonlu / poligonsuz) | ✅ (test kayıtları silindi) |
 | backend pytest (Docker, Python 3.12) | ✅ 15/15 |
 | Gerçek RTK ile alan hesabı | test edilmedi (ZED-F9P siparişte) |
+
+---
+
+## v0.2.0 Davis — 20 Ekim 2026
+
+MINOR: sunucuya kurulum hazırlığı — web alt yolda (`/grin/`) çalışıyor, MQTT 443 üzerinden (WebSocket), üretim dosyaları. Kayıtlar: G013–G017.
+
+**İçerik**
+- G013 (FEAT backend): `calibrated` olayı ve durum paketinde `cal` alanı (fw 0.4.0 sözleşmesi).
+- G014 (FIX backend): konumsuz telemetri paketi veritabanına yazılamıyordu (tüm grup kayboluyordu).
+- G015 (FEAT web): alt yol desteği (`VITE_BASE`).
+- G016 (INFRA deploy): `deploy/` (üretim compose, NPM bloğu, şifre betiği), MQTT over WebSocket, sabit paket sürümleri.
+- Not: G013 commit'ine eski `firmware/grin_module/cellular.h` silinmesi yanlışlıkla girdi; firmware fw 0.4.0 bu sürümde YOK (derlendi, karta yüklenmedi).
+
+**Test durumu** (Mac, Docker, 2026-10-20)
+
+| Parça | Sonuç |
+|---|---|
+| backend pytest (Python 3.12) | ✅ 15/15 |
+| Üretim yığını (`deploy/compose.yaml`) | ✅ Mac'te ayağa kalktı, sağlık kontrolleri geçti |
+| NPM taklidi (kök 503 + GRIN + Finale blokları) | ✅ `nginx -t`; `/grin` → 308 göreli; `/grin/` 200; API; derin link; Finale yokken yalnız `/finale/` 502 |
+| Tarayıcı `/grin/` | ✅ giriş, canlı harita, menü bağlantıları `/grin/...` |
+| MQTT over WebSocket `/grin/mqtt` | ✅ test cihazı bağlandı, konumlu + konumsuz paket DB'de |
+| Yerel kök kurulum (localhost:8080) | ✅ web, API, derin link, `/mqtt` 101 |
+| Sunucu (apps.finale.com.tr) | test edilmedi — SSH anahtarı bekleniyor |
+| Firmware'den WSS bağlantı | yazılmadı |
+

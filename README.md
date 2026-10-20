@@ -126,6 +126,11 @@ Adım 2'deki aynı `docker compose` yığını, sahibinin kendi sunucusunda ayr�
 
 Yeni makine ekleme ve cihaz token'ı: `backend/README.md` §3.
 
+## 6b. Sunucu kurulumu (apps.finale.com.tr/grin/)
+
+Ayrıntı: `deploy/README.md`. Yayın adresi `https://apps.finale.com.tr/grin/`, yönlendirme mevcut Nginx Proxy Manager'da, MQTT `wss://apps.finale.com.tr/grin/mqtt` (443).
+Finale ile ortak altyapı notu: `~/Projects/ortak-sunucu/CALISMA-NOTU.md`.
+
 ## 7. Bilinen eksikler
 
 - Backend yalnız Mac'te (Docker) çalıştırıldı; sunucuya kurulmadı. Oturum açma/kapama ve alan hesabı gerçek veriyle denenmedi (biçme durumu + RTK gerekiyor).
