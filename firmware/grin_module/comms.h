@@ -34,6 +34,7 @@ class Comms {
   Comms() : modemSerial(1), atDbg(modemSerial), modem(MODEM_AT_DEBUG ? (Stream&)atDbg : (Stream&)modemSerial), mqttNet(modem, 0), ntripNet(modem, 1),
             tls(&mqttNet), ws(tls, MQTT_HOST, MQTT_WS_PATH), mqtt(ws) {
     tls.setCACert(ROOT_CA_PEM);
+    tls.setHandshakeTimeout(30);   // sn; varsayılan 120 — takılan el sıkışma haberleşmeyi 2 dk kilitliyordu
     // TinyGSM read() veri yokken Stream zaman aşımı (varsayılan 1000 ms) kadar bekliyor; TLS her "veri var mı"
     // yoklamasında read() çağırdığı için her yoklama ~1 sn sürüyordu → yayın başına ~3 sn (2026-11-21 ölçümü).
     // El sıkışma beklemesini SSLClient kendisi yönetir; burada kısa tutmak güvenli.
@@ -70,7 +71,7 @@ class Comms {
   uint32_t unixNow() { return epochOffset ? (uint32_t)(millis() / 1000 + epochOffset) : 0; }
   bool online() { return mqttUp; }
   // Gönderim istatistiği (durum satırı için): başarılı / başarısız yayın, ortalama ve en uzun süre (ms), SD'ye düşen
-  uint32_t pubOk = 0, pubFail = 0, pubMsSum = 0, pubMsMax = 0, toSd = 0, queueFull = 0;   // yalnız haberleşme görevi yazar
+  uint32_t pubOk = 0, pubFail = 0, pubMsSum = 0, pubMsMax = 0, toSd = 0, queueFull = 0, modemResets = 0;   // yalnız haberleşme görevi yazar
   bool networkUp() { return netUp; }
   int rssiDbm() { return rssi; }
   bool ntripConnected() { return ntripUp; }
@@ -98,6 +99,8 @@ class Comms {
   SemaphoreHandle_t ggaLock = nullptr;
   char topic[3][48], topicCmd[48], gga[128] = "";
   bool mqttEnabled = false, modemOk = false;
+  uint8_t mqttFails = 0;
+  uint32_t holdUntil = 0;
   volatile bool netUp = false, mqttUp = false, ntripUp = false, calibrateReq = false;
   volatile int rssi = 0;
   volatile int32_t epochOffset = 0;                   // unix = millis/1000 + epochOffset; 0 = saat yok
@@ -132,6 +135,7 @@ class Comms {
   void maintain() {
     uint32_t now = millis();
     if (!modemOk) {
+      if ((int32_t)(now - holdUntil) < 0) return;
       if (tRetry && now - tRetry < 10000) return;
       tRetry = now;
       // TLS el sıkışmasında sunucu sertifika zincirini (birkaç KB) tek seferde yollar; varsayılan 256 baytlık
@@ -155,7 +159,15 @@ class Comms {
       tRetry = now;
       if (!modem.isNetworkConnected()) { Serial.println("Sebeke bekleniyor..."); modem.waitForNetwork(10000L); return; }
       if (!modem.isGprsConnected()) { Serial.println("4G veri baglantisi kuruluyor..."); modem.gprsConnect(APN, APN_USER, APN_PASS); return; }
-      netUp = true; Serial.println("4G OK");
+      // TCP alımını "elle çekme" moduna al (AT+CIPRXGET=1). TinyGSM bunu yalnız gprsConnect içinde yapıyor;
+      // modem zaten 4G'ye bağlıysa gprsConnect çağrılmıyor ve modem (güç dalgalanması / CRESET sonrası)
+      // veriyi "+IPD" ile kendiliğinden basıyor → TinyGSM okuyamıyor → TLS el sıkışması zaman aşımı
+      // (2026-11-21 masa testi). Bu ayar ağ oturumu kapalıyken yapılabildiği için önce NETCLOSE.
+      modem.sendAT(GF("+NETCLOSE")); modem.waitResponse(5000L);
+      modem.sendAT(GF("+CIPRXGET=1"));
+      bool rxOk = modem.waitResponse(2000L) == 1;
+      Serial.printf("4G OK (CIPRXGET=1: %s)\n", rxOk ? "OK" : "HATA");
+      netUp = true;
     }
     if (now - tRssi > 30000 || !tRssi) {
       tRssi = now;
@@ -171,9 +183,17 @@ class Comms {
       String cid = String(DEVICE_ID) + "-" + String((uint32_t)ESP.getEfuseMac(), HEX);
       Serial.printf("MQTT baglaniyor: %s%s:%d%s\n", MQTT_USE_WSS ? "wss://" : "", MQTT_HOST, MQTT_PORT, MQTT_USE_WSS ? MQTT_WS_PATH : "");
       if (mqtt.connect(cid.c_str(), DEVICE_ID, DEVICE_TOKEN)) {
-        mqtt.subscribe(topicCmd, 1); mqttUp = true; Serial.println("MQTT OK");
+        mqtt.subscribe(topicCmd, 1); mqttUp = true; mqttFails = 0; Serial.println("MQTT OK");
       } else {
         Serial.printf("MQTT hata %d\n", mqtt.state());   // 4/5 = kullanici/token reddedildi
+        // Art arda başarısızlıkta modemi sıfırla: güç dalgalanmasından sonra modem 4G'de görünüp veri
+        // taşımayabiliyor (2026-11-21: USB çıkarılınca bağlantı koptu, TLS el sıkışması hep zaman aşımı).
+        if (++mqttFails >= 3) {
+          Serial.println("3 baglanti denemesi basarisiz -> modem yeniden baslatiliyor (AT+CRESET)");
+          modemSerial.print("AT+CRESET\r\n");
+          mqttFails = 0; modemOk = false; netUp = false; holdUntil = millis() + 20000;   // modem açılışını ~20 sn bekle
+          modemResets++;
+        }
       }
     }
 #if NTRIP_ENABLED

@@ -155,10 +155,10 @@ void loop() {
                   ts ? "OK" : "yok", sensors.isCalibrated() ? "evet" : "VARSAYIM",
                   sensors.distFrontTof(), sensors.distRearTof(), sensors.distUs(),
                   gnss.ok ? "OK" : "YOK", gnss.fixQuality(), gnss.sats(), gnss.hacc());
-    Serial.printf("[gonderim] basarili:%lu basarisiz:%lu ort:%lu ms en_uzun:%lu ms SD'ye:%lu kuyruk_dolu:%lu\n",
+    Serial.printf("[gonderim] basarili:%lu basarisiz:%lu ort:%lu ms en_uzun:%lu ms SD'ye:%lu kuyruk_dolu:%lu modem_reset:%lu\n",
                   (unsigned long)comms.pubOk, (unsigned long)comms.pubFail,
                   (unsigned long)(comms.pubOk ? comms.pubMsSum / comms.pubOk : 0), (unsigned long)comms.pubMsMax,
-                  (unsigned long)comms.toSd, (unsigned long)comms.queueFull);
+                  (unsigned long)comms.toSd, (unsigned long)comms.queueFull, (unsigned long)comms.modemResets);
   }
 
 #if NTRIP_ENABLED

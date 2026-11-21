@@ -186,3 +186,26 @@ MINOR: modül ana yazılımı fw 0.4.0 — kart 4G üzerinden sunucuya (wss://ap
 | Etkin telemetri hızı | ⚠️ ~0,6–0,8 paket/sn (GPS takılması yüzünden; hedef 1) |
 | Pille çalışma / saha | test edilmedi |
 
+---
+
+## v0.3.1 Tournefort — 21 Kasım 2026
+
+PATCH: kartın bağlantı kopmasından kendi kendine toparlanması (G023).
+
+**Bulunan sorun:** USB çıkarılınca modem kısa süre elektriksiz kaldı ve TCP "elle çekme" modunu (AT+CIPRXGET=1) unuttu. TinyGSM bu ayarı yalnız 4G bağlantısını sıfırdan kurarken yaptığı için, modem zaten bağlıyken ayar hiç geri gelmedi; modem veriyi "+IPD" ile kendiliğinden bastı, TinyGSM okuyamadı, TLS el sıkışması hep zaman aşımına düştü (kart 4G'de ama sunucuya bağlanamıyor — mavi ışık).
+
+**Düzeltmeler**
+- 4G hazır olunca her seferinde NETCLOSE + AT+CIPRXGET=1.
+- TLS el sıkışma süresi 120 → 30 sn.
+- Art arda 3 başarısız bağlantıda modem yeniden başlatılır (AT+CRESET); `[gonderim]` satırında `modem_reset` sayacı.
+
+**Test durumu** (masa testi, USB besleme)
+
+| Parça | Sonuç |
+|---|---|
+| Açılışta bağlantı (modem ayarı silinmişken) | ✅ CIPRXGET=1 → MQTT OK |
+| Sunucu tarafı kopma (grin-mqtt yeniden başlatıldı) | ✅ 1 yayın kayıp, kendiliğinden yeniden bağlandı |
+| SD tamponu aktarımı | ✅ ~1000 bekleyen paket gönderildi |
+| 3 başarısızlıkta modem sıfırlama | ✅ mekanik olarak çalıştı (o sırada asıl sorun alım modu idi) |
+| Pille çalışma | test edilmedi (bir önceki denemede bu hata yüzünden bağlanamamıştı) |
+

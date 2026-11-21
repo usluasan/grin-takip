@@ -98,3 +98,9 @@ GRIN Takip - Degisiklikler (sade liste; yeni kayit en alta)
     calismadigi icin sifreleme kartin islemcisine tasindi.
   - Acik konular: GPS okumasi birkac saniyede bir takiliyor (kablo degisikligiyle cozulebilir),
     arka lazer sensor gorunmuyor, pille calisma henuz denenmedi.
+
+[21 Kasim 2026] Kart baglanti koparsa kendini toparliyor (surum v0.3.1)
+  - USB cikarildiginda kart internete bagli kaldigi halde sunucuya baglanamiyordu: modem bir
+    ayarini unutuyordu. Kart artik bu ayari her seferinde kendisi yapiyor; baglanti koparsa
+    kendiliginden yeniden baglaniyor, cok kez basarisiz olursa modemi yeniden baslatiyor.
+  - Denendi: sunucu tarafinda baglanti bilerek koparildi, kart birkac saniyede geri geldi.
