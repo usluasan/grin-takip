@@ -281,8 +281,8 @@ Ingest worker, cihazdan `state=mowing` görünce ve açık oturum yoksa oturum a
 | I²C SDA/SCL | 15 / 16 |
 | VL53L1X #2 XSHUT | 7 |
 | A02YYUW (ESP RX, yazılım seri 9600; tek sensör → `us_pre`) | 39 |
-| GNSS UART (ESP RX / TX) | 41 / 42 |
+| GNSS (ZED-F9P) | I2C 0x42 (Qwiic, IO15/IO16; 2026-11-21 doğrulandı) — UART kullanılmıyor |
 | Modem UART (ESP RX / TX) | 17 / 18, 115200 baud (AT testiyle doğrulandı, 2026-10-14) |
 | microSD (CMD/CLK/DATA) | 4 / 5 / 6 |
 | RGB LED | 38 |
-| UART dağılımı | UART0 = USB konsol (CDC kapalı), UART1 = modem, UART2 = GNSS, ultrasonik = yazılım seri |
+| UART dağılımı | UART0 = USB konsol (CDC kapalı), UART1 = modem, UART2 boş, ultrasonik = yazılım seri |

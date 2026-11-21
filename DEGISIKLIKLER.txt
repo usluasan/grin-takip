@@ -85,3 +85,8 @@ GRIN Takip - Degisiklikler (sade liste; yeni kayit en alta)
 [20 Ekim 2026] GRIN internette yayinda
   - https://apps.finale.com.tr/grin/ adresinden aciliyor. Finale de ayni adreste /finale/ altinda.
   - Kartlarin 4G ile baglanacagi guvenli adres de hazir (443). Kart yazilimi bu adrese gore guncellenecek.
+
+[21 Kasim 2026] GPS calisiyor
+  - GPS alicisi (ZED-F9P) karta, sensorlerle ayni kabloya (Qwiic, IO15/IO16) baglandi.
+    Masada 10-14 uydu goruyor, konum dogrulugu ~5-9 metre (RTK duzeltmesi henuz yok).
+  - Bu testin programlari GitHub'a kaydedildi. Planlanan "ayri seri hat" baglantisina gerek kalmadi.

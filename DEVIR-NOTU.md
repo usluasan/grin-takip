@@ -32,7 +32,7 @@ Tasarım notu: CDC kapalıyken `Serial` UART0 üzerinden USB-seri çipine gider;
 | A02YYUW ultrasonik | 3V3, sensör TX → IO39 (UART 9600, paket FF H L sum) | ✅ |
 | microSD 32 GB | SDMMC 1-bit CLK=5 CMD=4 D0=6 | ✅ |
 | A7670E modem (A7670E-FASE, yazılım A7670M7_V1.11.1) | UART ESP RX=IO17, TX=IO18, 115200 baud (2026-10-14 `09_modem_test` ile doğrulandı), DIP 4G=ON CAM=OFF | ✅ Türk Telekom hattı açık (SIM READY, PIN kapalı), LTE kayıtlı (28603), sinyal CSQ 22, APN "internet" ile IP alındı, HTTP GET 200 (internet var). MQTT karttan henüz denenmedi |
-| ZED-F9P RTK (SparkFun GPS-RTK2 15136) + u-blox ANN-MB-00 | planlanan UART IO41/42 | ⏳ e-komponent siparişi |
+| ZED-F9P RTK (SparkFun GPS-RTK2 15136) + u-blox ANN-MB-00 | **I2C 0x42, Qwiic kablo** (kırmızı 3V3, siyah GND, mavi SDA=IO15, sarı SCL=IO16; sensörlerle aynı hat). UART kullanılmıyor. Kütüphane: SparkFun u-blox GNSS v3 (UBX-NAV-PVT) | ✅ 2026-11-21 masa testi (`arduino/14_gnss_test`, `15_hepsi_gps`): 3D fix, 10–14 uydu, hAcc ~5–9 m (anten iç mekân/pencere; RTK düzeltmesi yok) |
 | ADS1115 + kapasitif toprak nem v1.2 ×2 | I2C | ⏳ sipariş (gelen 20079 dirençli tip, kullanılmayacak) |
 | Kamera | YOK (pinler çakışıyor) — 2. sürüm | karar |
 | Pil | masada kart üstü 18650 yuvası; sahada 21700×2 punta 1S2P + BMS | karar |
