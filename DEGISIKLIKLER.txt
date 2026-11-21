@@ -90,3 +90,11 @@ GRIN Takip - Degisiklikler (sade liste; yeni kayit en alta)
   - GPS alicisi (ZED-F9P) karta, sensorlerle ayni kabloya (Qwiic, IO15/IO16) baglandi.
     Masada 10-14 uydu goruyor, konum dogrulugu ~5-9 metre (RTK duzeltmesi henuz yok).
   - Bu testin programlari GitHub'a kaydedildi. Planlanan "ayri seri hat" baglantisina gerek kalmadi.
+
+[21 Kasim 2026] Kart 4G ile sunucuya veri gonderiyor (surum v0.3.0 Tournefort)
+  - Modulun ana yazilimi karta yuklendi. Kart SIM kartla internete cikip olcumleri (konum,
+    sicaklik, nem, pil, titresim, mesafe) guvenli baglantiyla apps.finale.com.tr'ye yolluyor.
+  - Yolda modem ve kutuphanelerde bes sorun bulunup duzeltildi; modemin kendi sifreleme ozelligi
+    calismadigi icin sifreleme kartin islemcisine tasindi.
+  - Acik konular: GPS okumasi birkac saniyede bir takiliyor (kablo degisikligiyle cozulebilir),
+    arka lazer sensor gorunmuyor, pille calisma henuz denenmedi.

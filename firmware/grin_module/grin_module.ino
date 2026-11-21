@@ -1,170 +1,170 @@
 /*
   GRIN Takip modülü — ana program
-  Kart: Waveshare ESP32-S3 A7670E 4G (Arduino: "ESP32S3 Dev Module", USB CDC On Boot: Enabled, PSRAM: OPI)
+  Kart: Waveshare ESP32-S3-A7670E-4G
+  Arduino: "ESP32S3 Dev Module", USB CDC On Boot: DISABLED (Enabled ile Serial çıktısı bozuk gelir)
+  arduino-cli FQBN: esp32:esp32:esp32s3
 
-  Kütüphaneler (Library Manager):
-    TinyGSM (Volodymyr Shymanskyy), PubSubClient (Nick O'Leary), ArduinoJson (Benoit Blanchon),
-    Adafruit BME280, Adafruit MPU6050, Adafruit Unified Sensor, VL53L1X (Pololu),
-    Adafruit ADS1X15, Adafruit NeoPixel, TinyGPSPlus (Mikal Hart)
+  Kurulum: secrets.example.h → secrets.h kopyala ve doldur (secrets.h repoya girmez).
+  Kütüphaneler: TinyGSM 0.12, PubSubClient, ArduinoJson 7, TinyGPSPlus, EspSoftwareSerial,
+                Adafruit BME280 Library (+ Unified Sensor, BusIO), VL53L1X (Pololu)
 
   Görevler:
-    - Sensörleri 10 Hz okur (ToF ×2, ultrasonik ×2, IMU, BME280, ADS1115)
-    - GNSS'ten NMEA okur (RTK kart UART'ta), NTRIP düzeltmesini 4G'den alıp GNSS'e yazar
-    - Saniyede 1 telemetri paketi üretir; MQTT ile gönderir; şebeke yoksa SD'ye yazar
-    - 30 sn'de bir durum paketi; oturum başı/sonu olayları
+    - Ölçüm (bu dosya, çekirdek 1): IMU ~100 Hz, ToF + ultrasonik 10 Hz, 1 Hz telemetri (SPEC §3.1),
+      30 sn durum paketi (§3.2), oturum başı/sonu olayı (§3.3), GNSS NMEA
+    - Haberleşme (comms.h, çekirdek 0): 4G, NTP saati, MQTT gönderimi, SD tampon, komutlar, NTRIP
+  Serial (115200): 'c' + Enter = montaj yüksekliği kalibrasyonu (makine beton zeminde dururken)
 */
-#define TINY_GSM_MODEM_A7670
-#define TINY_GSM_RX_BUFFER 1024
-
-#include "config.h"
-#include <Wire.h>
-#include <SD_MMC.h>
-#include <TinyGsmClient.h>
-#include <PubSubClient.h>
 #include <ArduinoJson.h>
-#include <TinyGPSPlus.h>
-#include <Adafruit_NeoPixel.h>
-#include <Adafruit_BME280.h>
-#include <Adafruit_MPU6050.h>
-#include <Adafruit_ADS1X15.h>
-#include <VL53L1X.h>
-
+#include "config.h"
 #include "sensors.h"
 #include "gnss.h"
-#include "cellular.h"
 #include "buffer.h"
-
-// ---- Nesneler ----
-Adafruit_NeoPixel led(1, PIN_RGB_LED, NEO_GRB + NEO_KHZ800);
-HardwareSerial SerialModem(1);
-HardwareSerial SerialGNSS(2);
-TinyGsm modem(SerialModem);
-TinyGsmClient mqttNet(modem, 0);
-TinyGsmClient ntripNet(modem, 1);
-PubSubClient mqtt(mqttNet);
+#include "comms.h"
 
 Sensors sensors;
-Gnss gnss(SerialGNSS);
-Cellular cell(modem, mqtt, ntripNet);
+Gnss gnss;
 SdBuffer sdbuf;
+Comms comms;
 
-// ---- Durum ----
-enum MachineState { ST_OFF, ST_IDLE, ST_MOWING, ST_TRANSPORT };
+enum MachineState { ST_IDLE, ST_MOWING, ST_TRANSPORT };
 MachineState state = ST_IDLE;
 bool sessionOpen = false;
-uint32_t lastMowingMs = 0;
-uint32_t seq = 0;
-uint32_t tTelemetry = 0, tStatus = 0, tGga = 0, tSensor = 0;
+uint32_t lastMowingMs = 0, seq = 0;
+uint32_t tImu = 0, tFast = 0, tSec = 0, tTelemetry = 0, tStatus = 0, tGga = 0;
 
-const char* stateName(MachineState s) {
-  switch (s) { case ST_MOWING: return "mowing"; case ST_TRANSPORT: return "transport"; case ST_OFF: return "off"; default: return "idle"; }
+const char* stateName(MachineState s) { return s == ST_MOWING ? "mowing" : s == ST_TRANSPORT ? "transport" : "idle"; }
+void led(uint8_t r, uint8_t g, uint8_t b) { rgbLedWrite(PIN_LED_RGB, r, g, b); }
+
+// Zaman damgası: önce GNSS (UTC), yoksa modemden NTP. İkisi de yoksa 0 → sunucuya gönderilmez.
+uint32_t nowUnix() {
+  if (gnss.hasTime()) {
+    uint32_t t = gnss.unixTime();
+    if (time(nullptr) < 1735689600) Comms::setSystemTime(t);   // TLS için ESP32 saati (NTP'den önce GPS gelirse)
+    return t;
+  }
+  return comms.unixNow();
 }
 
-void setLed(uint8_t r, uint8_t g, uint8_t b) { led.setPixelColor(0, led.Color(r, g, b)); led.show(); }
+void sendEvent(const char* type, const char* msg) {
+  uint32_t ts = nowUnix();
+  if (!ts) { Serial.printf("Olay (saat yok, gonderilmedi): %s\n", type); return; }
+  JsonDocument d; d["v"] = 1; d["ts"] = ts; d["type"] = type; d["msg"] = msg;
+  String p; serializeJson(d, p);
+  comms.send(MSG_EVENT, p);
+  Serial.printf("Olay: %s %s\n", type, msg);
+}
 
-// ---- Durum makinesi: IMU titreşimi + hız ----
+// Durum: titreşim RMS + GNSS hızı. Oturum kuralı SPEC §7 ile aynı (sunucu da kendi hesaplar).
 void updateState() {
-  float vib = sensors.vibRms();
-  float spd = gnss.speedMs();
-  MachineState next = state;
-  if (spd > TRANSPORT_SPEED_MS)            next = ST_TRANSPORT;
-  else if (vib > VIB_MOWING_RMS)           next = ST_MOWING;
-  else                                     next = ST_IDLE;
-  if (next == ST_MOWING) lastMowingMs = millis();
-
-  if (next != state) {
-    if (next == ST_MOWING && !sessionOpen) { sessionOpen = true; cell.publishEvent("session_start", "vib", sdbuf); }
-    state = next;
+  float v = sensors.vib(), spd = gnss.speedMs();
+  MachineState next = spd > TRANSPORT_SPEED_MS ? ST_TRANSPORT : (v > VIB_MOWING_RMS ? ST_MOWING : ST_IDLE);
+  if (next == ST_MOWING) {
+    lastMowingMs = millis();
+    if (!sessionOpen) { sessionOpen = true; sendEvent("session_start", "vib"); }
   }
-  if (sessionOpen && millis() - lastMowingMs > SESSION_IDLE_END_MS) {
-    sessionOpen = false; cell.publishEvent("session_end", "idle_timeout", sdbuf);
-  }
+  state = next;
+  if (sessionOpen && millis() - lastMowingMs > SESSION_IDLE_END_MS) { sessionOpen = false; sendEvent("session_end", "idle_timeout"); }
 }
 
-// ---- Telemetri paketi (SPEC §3.1) ----
-void buildTelemetry(JsonDocument& d) {
+// Telemetri paketi (SPEC §3.1). Konum yalnız GNSS fix varken eklenir; ölçüm yoksa −1.
+String buildTelemetry(uint32_t ts) {
+  JsonDocument d;
   d["v"] = 1;
-  d["ts"] = gnss.hasTime() ? gnss.unixTime() : (uint32_t)(millis() / 1000);
-  d["fix"] = gnss.fixQuality();
-  d["lat"] = serialized(String(gnss.lat(), 7));
-  d["lon"] = serialized(String(gnss.lon(), 7));
-  d["hacc"] = serialized(String(gnss.hacc(), 3));
-  d["spd"] = serialized(String(gnss.speedMs(), 2));
-  d["hdg"] = serialized(String(gnss.heading(), 1));
+  if (ts) d["ts"] = ts;
+  if (gnss.hasFix()) {
+    d["fix"] = gnss.fixQuality();
+    d["lat"] = serialized(String(gnss.lat(), 7));
+    d["lon"] = serialized(String(gnss.lon(), 7));
+    d["hacc"] = serialized(String(gnss.hacc(), 3));
+    d["spd"] = serialized(String(gnss.speedMs(), 2));
+    d["hdg"] = serialized(String(gnss.heading(), 1));
+  } else {
+    d["fix"] = 0;
+  }
   d["h_pre"] = sensors.grassFrontTof();
   d["h_post"] = sensors.grassRearTof();
-  d["us_pre"] = sensors.grassFrontUs();
-  d["us_post"] = sensors.grassRearUs();
-  d["vib"] = serialized(String(sensors.vibRms(), 2));
+  d["us_pre"] = sensors.grassUs();          // tek ultrasonik (ön); us_post yok
+  if (sensors.vib() >= 0) d["vib"] = serialized(String(sensors.vib(), 2));
   d["state"] = stateName(state);
-  d["temp"] = serialized(String(sensors.tempC(), 1));
-  d["hum"] = serialized(String(sensors.humPct(), 0));
-  JsonArray soil = d["soil"].to<JsonArray>();
-  soil.add(sensors.soilPct(0)); soil.add(sensors.soilPct(1));
-  d["bat"] = serialized(String(sensors.batteryV(), 2));
+  if (!isnan(sensors.tempC())) { d["temp"] = serialized(String(sensors.tempC(), 1)); d["hum"] = serialized(String(sensors.humPct(), 0)); }
+#if HAS_ADS1115
+  JsonArray soil = d["soil"].to<JsonArray>(); soil.add(sensors.soilPct(0)); soil.add(sensors.soilPct(1));
+#endif
+  if (sensors.battery() > 0) d["bat"] = serialized(String(sensors.battery(), 2));
   d["seq"] = seq++;
+  String p; serializeJson(d, p);
+  return p;
+}
+
+String buildStatus(uint32_t ts) {
+  JsonDocument s;
+  s["v"] = 1; s["ts"] = ts;
+  if (sensors.battery() > 0) s["bat"] = serialized(String(sensors.battery(), 2));
+  s["rssi"] = comms.rssiDbm(); s["fw"] = FW_VERSION;
+  s["sd_free_mb"] = sdbuf.freeMb(); s["ntrip"] = comms.ntripConnected(); s["sats"] = gnss.sats();
+  s["cal"] = sensors.isCalibrated();        // montaj yüksekliği kalibre mi (değilse çim boyu varsayımla)
+  String p; serializeJson(s, p);
+  return p;
+}
+
+void calibrate() {
+  bool ok = sensors.calibrate();
+  sendEvent(ok ? "calibrated" : "error", ok ? "mount_height" : "calibration_failed_no_reading");
 }
 
 void setup() {
   Serial.begin(115200);
-  delay(300);
-  led.begin(); led.setBrightness(40); setLed(60, 60, 0);
-  Serial.printf("GRIN Takip %s / %s\n", DEVICE_ID, FW_VERSION);
-
-  Wire.begin(PIN_I2C_SDA, PIN_I2C_SCL);
+  delay(3000);                              // Serial Monitor açılsın (setup çıktısı kaybolmasın)
+  led(40, 40, 0);
+  Serial.printf("\n=== GRIN Takip %s / fw %s ===\n", DEVICE_ID, FW_VERSION);
   sensors.begin();
-
-  SerialGNSS.begin(38400, SERIAL_8N1, PIN_GNSS_RX, PIN_GNSS_TX);   // ZED-F9P varsayılan 38400
-  gnss.begin();
-
-  SD_MMC.setPins(PIN_SD_CLK, PIN_SD_CMD, PIN_SD_DATA);
-  sdbuf.begin(SD_MMC.begin("/sdcard", true));
-
-  SerialModem.begin(115200, SERIAL_8N1, PIN_MODEM_RX, PIN_MODEM_TX);
-  cell.begin();                       // modem + şebeke + MQTT (bloklamayan yeniden deneme)
-  setLed(0, 0, 80);
+  gnss.begin();                             // I2C 0x42 (Wire sensors.begin'de açıldı)
+  sdbuf.begin();
+  comms.begin(sdbuf);
 }
 
 void loop() {
   uint32_t now = millis();
+  // Döngü adımı 300 ms'yi aşarsa yaz (2026-11-21: gnss.poll ~6 sn'de bir ~3,1-3,3 sn takılıyor — açık konu)
+  #define OLC(ad, kod) { uint32_t _t = millis(); kod; uint32_t _d = millis() - _t; if (_d > 300) Serial.printf("[olcum] %s: %lu ms\n", ad, (unsigned long)_d); }
+  if (now - tImu >= IMU_PERIOD_MS) { tImu = now; OLC("imu", sensors.pollImu()); }
+  if (now - tFast >= SENSOR_PERIOD_MS) { tFast = now; OLC("tof+ultra", sensors.pollFast()); }
+  OLC("gnss", gnss.poll());
 
-  // Sensörler 10 Hz
-  if (now - tSensor >= 100) { tSensor = now; sensors.poll(); }
+  if (now - tSec >= 1000) { tSec = now; OLC("tick1s", sensors.tick1s()); updateState(); }
 
-  // GNSS sürekli (NMEA ayrıştır), NTRIP'ten gelen RTCM'i GNSS'e aktar
-  gnss.poll();
-  if (NTRIP_ENABLED) cell.pumpNtrip(SerialGNSS);
-  if (NTRIP_ENABLED && now - tGga >= GGA_UPLOAD_PERIOD_MS && gnss.hasFix()) { tGga = now; cell.sendGga(gnss.lastGga()); }
-
-  // Bağlantı bakımı (bloklamaz)
-  cell.maintain();
-
-  // Durum
-  updateState();
-
-  // Telemetri 1 Hz
-  if (now - tTelemetry >= TELEMETRY_PERIOD_MS) {
+  if (now - tTelemetry >= comms.telemetryPeriodMs()) {
     tTelemetry = now;
-    JsonDocument d; buildTelemetry(d);
-    String payload; serializeJson(d, payload);
-    bool sent = cell.publishTelemetry(payload);
-    if (!sent) sdbuf.append(payload);
-    else sdbuf.flush(cell);           // bağlantı varsa biriken SD kayıtlarını boşalt (parça parça)
-    setLed(sent ? 0 : 80, sent ? (state == ST_MOWING ? 80 : 20) : 0, sent ? 0 : 0);
+    uint32_t ts = nowUnix();
+    String p = buildTelemetry(ts);
+    if (ts) comms.send(MSG_TELEMETRY, p);   // saat yokken sunucuya gitmez (ingest ts ister)
+#if USB_JSON_OUTPUT
+    Serial.println(p);                      // kopru/kopru.py bu satırı okur
+#endif
+    if (comms.online()) led(0, state == ST_MOWING ? 80 : 20, 0);   // yeşil: sunucuya bağlı
+    else if (comms.networkUp()) led(0, 0, 40);                      // mavi: 4G var, MQTT yok
+    else led(40, 20, 0);                                            // turuncu: 4G yok
   }
 
-  // Durum paketi 30 sn
   if (now - tStatus >= STATUS_PERIOD_MS) {
     tStatus = now;
-    JsonDocument s;
-    s["v"] = 1; s["ts"] = gnss.hasTime() ? gnss.unixTime() : (uint32_t)(now / 1000);
-    s["bat"] = serialized(String(sensors.batteryV(), 2));
-    s["rssi"] = cell.rssiDbm(); s["fw"] = FW_VERSION;
-    s["sd_free_mb"] = sdbuf.freeMb(); s["ntrip"] = cell.ntripConnected(); s["sats"] = gnss.sats();
-    String p; serializeJson(s, p);
-    cell.publishStatus(p);
+    uint32_t ts = nowUnix();
+    if (ts) comms.send(MSG_STATUS, buildStatus(ts));
+    Serial.printf("[durum] 4G:%s MQTT:%s rssi:%d saat:%s cal:%s mesafe on/arka/ultra: %d/%d/%d mm | GNSS:%s fix:%d uydu:%d hacc:%.2f m\n",
+                  comms.networkUp() ? "OK" : "yok", comms.online() ? "OK" : "yok", comms.rssiDbm(),
+                  ts ? "OK" : "yok", sensors.isCalibrated() ? "evet" : "VARSAYIM",
+                  sensors.distFrontTof(), sensors.distRearTof(), sensors.distUs(),
+                  gnss.ok ? "OK" : "YOK", gnss.fixQuality(), gnss.sats(), gnss.hacc());
+    Serial.printf("[gonderim] basarili:%lu basarisiz:%lu ort:%lu ms en_uzun:%lu ms SD'ye:%lu kuyruk_dolu:%lu\n",
+                  (unsigned long)comms.pubOk, (unsigned long)comms.pubFail,
+                  (unsigned long)(comms.pubOk ? comms.pubMsSum / comms.pubOk : 0), (unsigned long)comms.pubMsMax,
+                  (unsigned long)comms.toSd, (unsigned long)comms.queueFull);
   }
 
-  // Buluttan komut
-  cell.handleCommands();
+#if NTRIP_ENABLED
+  if (now - tGga >= GGA_UPLOAD_PERIOD_MS && gnss.hasFix()) { tGga = now; comms.setGga(gnss.lastGga()); }
+#endif
+
+  if (comms.takeCalibrateRequest()) calibrate();
+  while (Serial.available()) { char c = Serial.read(); if (c == 'c' || c == 'C') calibrate(); }
 }

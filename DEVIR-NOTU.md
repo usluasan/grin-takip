@@ -10,7 +10,7 @@ Proje sahibi elektronik/yazılımda yeni başlayan; anlatım adım adım, Türk�
 | Klasör | Ne | Durum |
 |---|---|---|
 | `SPEC.md` | firmware ↔ backend ↔ web ortak sözleşmesi (MQTT konuları, JSON paket, DB şeması, API, karbon formülleri) | referans; değişiklik buradan başlar |
-| `firmware/grin_module/` | ilk yazılan ana firmware (2026-10-04) | DERLENMEDİ, masa testlerinde öğrenilen pinler/klon MPU ile güncellenmeli |
+| `firmware/grin_module/` | ana firmware fw 0.4.0: sensörler (12_hepsi yöntemi), GPS I2C (UBX-PVT), 4G + NTP, MQTT over WSS 443 (TLS ESP32'de, ISRG kökleriyle doğrulama), SD tampon, NVS kalibrasyon; TinyGSM proje içi yamalı kopya (`src/TinyGSM/GRIN-YAMA.md`) | ✅ 2026-11-21 masa testi: 4G ile apps.finale.com.tr'ye bağlandı, veri sunucuda (yayın ~85 ms). ⚠️ GPS okuması ~6 sn'de bir ~3 sn takılıyor (I2C) |
 | `firmware/sensor_test/` | eski sensör test kodu | masa testleriyle yerini `arduino/` aldı |
 | `arduino/01..13_*` | masa testi sketch'leri (Mac'te derlendi, karta yüklendi) | 12_hepsi ✅ çalışıyor; 09_modem_test ✅ 4G + internet (2026-10-14); 13_kopru ✅ karta yüklendi, köprüyle çalıştı (2026-10-14) |
 | `kopru/kopru.py` | USB köprüsü: kart JSON satırı → MQTT (SIM yokken masa testi) | ✅ 2026-10-14 masa testinde çalıştı (`kopru/.venv`: pyserial + paho-mqtt) |
@@ -20,7 +20,7 @@ Proje sahibi elektronik/yazılımda yeni başlayan; anlatım adım adım, Türk�
 
 ## 3. Donanım (masa testi, 2026-10-12)
 Ana kart: Waveshare ESP32-S3-A7670E-4G VER 2.0 (Arduino: ESP32S3 Dev Module, USB CDC On Boot **Disabled** — 2026-10-14 denendi: Enabled ile Serial çıktısı bu porttan bozuk geliyor, Disabled ile düzgün; port büyük ihtimalle kart üstü USB-seri çipine bağlı. Flash 16MB, PSRAM OPI — Arduino IDE'de şu an 4MB / PSRAM disabled seçili, hangisiyle yüklendiği doğrulanacak; esp32 core 3.3.12; port /dev/cu.usbmodem5B910428841; arduino-cli FQBN `esp32:esp32:esp32s3`).
-Tasarım notu: CDC kapalıyken `Serial` UART0 üzerinden USB-seri çipine gider; `firmware/grin_module` ön ultrasoniği UART0'a koyuyor (`sensors.h`) → çakışır, #8'de çözülecek.
+UART dağılımı (fw 0.4.0): UART0 = USB konsol (CDC kapalı), UART1 = modem, UART2 boş (GNSS I2C'de), ultrasonik = yazılım seri (IO39).
 
 | Bileşen | Bağlantı | Durum |
 |---|---|---|
@@ -37,6 +37,7 @@ Tasarım notu: CDC kapalıyken `Serial` UART0 üzerinden USB-seri çipine gider;
 | Kamera | YOK (pinler çakışıyor) — 2. sürüm | karar |
 | Pil | masada kart üstü 18650 yuvası; sahada 21700×2 punta 1S2P + BMS | karar |
 
+Modem notları (2026-11-21): A7670E-FASE yazılımı A7670M7_V1.11.1'in **kendi TLS'i hiçbir siteyle çalışmıyor** (+CCHOPEN 0,15; HTTPS 715 — cloudflare.com dahil) → TLS ESP32'de (GovoroxSSLClient/mbedTLS). TinyGSM 0.12.0 bu modemde init'te ATV0 gönderiyor (düzeltildi). Modem bir kez tepkisiz kaldı; tam güç kesme (USB + pil) + CAM DIP OFF sonrası düzeldi (hangisinin etkili olduğu ayrılamadı). DIP: CAM=OFF, HUB=ON, 4G=ON, USB=ON (2026-11-21 fotoğraf; HUB/USB işlevi doğrulanacak).
 Bilinen tuzaklar: Serial Monitor açılmadan setup çıktısı kaybolur (setup'ta delay(3000)); VL53L1X reset sonrası 0x2A'da kalır (kod 0x29'a geri alıyor); arka VL53L1X'in pin dizisi ters lehimli (masada kablolar yatık tutulmalı, sahada kablo doğrudan lehim); ön sensörde turuncu koruma filmi vardı (çıkarıldı); breadboard'da kablo yanlış sütuna girince I2C cihazı kaybolur.
 
 ## 4. Verilen kararlar (özet)
@@ -53,7 +54,7 @@ Bilinen tuzaklar: Serial Monitor açılmadan setup çıktısı kaybolur (setup't
 ## 6. Sıradaki işler (öncelik sırası)
 1. ~~Docker + USB köprüsüyle web'de GRIN-01 canlı~~ ✅ 2026-10-14 uçtan uca çalıştı. Not: köprü testinde h_pre/h_post ham mesafe (karar: A, 2026-10-14). 2026-10-15: oturum aç/kapa çalıştı; GPS'siz oturumda alan ve karbon 0 (doğru).
 2. ~~SIM hattı açılınca `09_modem_test`~~ ✅ 2026-10-14: 4G + internet doğrulandı → sırada MQTT doğrudan karttan (sunucu gerekli).
-3. `firmware/grin_module`'ü masa testinde doğrulanan pinler/kodla güncelle (12_hepsi + 13_kopru temel alınır), SD tampon (buffer.jsonl), status paketi.
+3. ~~`firmware/grin_module`~~ ✅ 2026-11-21: fw 0.4.0 karta yüklendi, 4G → WSS 443 → sunucu çalışıyor. Açık: GPS I2C takılması (UART'a geçiş kablo kararı Hasan'da), arka ToF görünmüyor, pille saha testi.
 4. RTK gelince: ZED-F9P UART, NTRIP (TUSAGA), fix/hacc → alan hesabı.
 5. ADS1115 + toprak nemi.
 6. Saha kalibrasyonu: montaj yüksekliği (beton), cetvel karşılaştırması, çim yoğunluk katsayısı tartımı.

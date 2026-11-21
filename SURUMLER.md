@@ -14,7 +14,7 @@ Yeni sürüm EN ALTA eklenir. Güncel sürüm ayrıca `SURUM` dosyasında tek sa
 | MAJOR (v**1**.0.0) | Veri yapısı / paket sözleşmesi değişimi, geriye uyumsuz değişiklik | Yeni ad |
 
 Kodadlar botanikçi ve ziraatçıların soyadlarıdır; kullanılmış ad tekrar kullanılmaz.
-Kullanılanlar: Borlaug (Norman Borlaug, ziraatçı) · Davis (Peter H. Davis, *Flora of Turkey* botanikçisi).
+Kullanılanlar: Borlaug (Norman Borlaug, ziraatçı) · Davis (Peter H. Davis, *Flora of Turkey* botanikçisi) · Tournefort (Joseph Pitton de Tournefort, Anadolu'yu gezen botanikçi).
 
 ## Bir şeyi bulmak ve geri dönmek
 
@@ -160,3 +160,29 @@ PATCH: yeni cihaz ekleme otomatik (G018). MQTT konteyneri `backend/mosquitto/bas
 | Boş ortamla üretim yığını | ✅ pwfile hatası 0, MQTT yeniden başlama 0 |
 | Sunucu (apps.finale.com.tr/grin/) | ✅ 2026-10-20 yayında: 5 konteyner sağlıklı; dışarıdan /grin/ 200, API 401, derin link, wss /grin/mqtt 101, MQTT/WSS 443 sahte kimliği reddediyor |
 | Sunucu saati | ❌ 36 dk geri (NTP); düzeltme komutu Hasan'da |
+
+---
+
+## v0.3.0 Tournefort — 21 Kasım 2026
+
+MINOR: modül ana yazılımı fw 0.4.0 — kart 4G üzerinden sunucuya (wss://apps.finale.com.tr/grin/mqtt, 443) veri gönderiyor. Kayıtlar: G021–G022.
+
+**İçerik**
+- fw 0.4.0: sensörler (12_hepsi yöntemi), GPS I2C 0x42 (SparkFun u-blox v3, UBX-PVT geri çağırma), 4G + NTP saati, iki görev (ölçüm / haberleşme), SD tampon (konum dosyalı), NVS montaj kalibrasyonu, `calibrate`/`interval`/`reboot` komutları.
+- Bağlantı: modem düz TCP → ESP32 TLS (GovoroxSSLClient + ISRG X2/X1 kökleriyle sunucu doğrulaması) → WebSocket → MQTT.
+- TinyGSM 0.12.0 proje içi yamalı kopya (4 yama, `firmware/grin_module/src/TinyGSM/GRIN-YAMA.md`) + init sonrası ATV1.
+- Şifreler `secrets.h`'de (repoda yok); `secrets.example.h` örnek.
+
+**Test durumu** (masa testi, 2026-11-21; kart USB'den beslenirken)
+
+| Parça | Sonuç |
+|---|---|
+| Derleme (arduino-cli, esp32 3.3.12) | ✅ uyarısız (kendi dosyalarımız), program alanı %51 |
+| Sensörler | ✅ ön ToF, ultrasonik, IMU, BME280, MAX17048 · ⚠️ arka ToF çoğu açılışta yok |
+| GPS (I2C) | ✅ 20–27 uydu, hAcc 5–8 m (RTK yok) · ⚠️ ~6 sn'de bir ~3 sn takılma |
+| 4G + NTP | ✅ CSQ 24–31, saat UTC doğru |
+| Sunucuya WSS/TLS bağlantı | ✅ sertifika doğrulamalı; yayın ort. ~85 ms, başarısız 0 |
+| Sunucuda veri | ✅ telemetri (konumlu) + durum paketleri; SD tamponu bağlantı gelince aktarıldı |
+| Etkin telemetri hızı | ⚠️ ~0,6–0,8 paket/sn (GPS takılması yüzünden; hedef 1) |
+| Pille çalışma / saha | test edilmedi |
+
