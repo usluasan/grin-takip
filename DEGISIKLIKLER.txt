@@ -104,3 +104,12 @@ GRIN Takip - Degisiklikler (sade liste; yeni kayit en alta)
     ayarini unutuyordu. Kart artik bu ayari her seferinde kendisi yapiyor; baglanti koparsa
     kendiliginden yeniden baglaniyor, cok kez basarisiz olursa modemi yeniden baslatiyor.
   - Denendi: sunucu tarafinda baglanti bilerek koparildi, kart birkac saniyede geri geldi.
+
+[19 Aralik 2026] Pil testi sonucu kayda gecti
+  - Kasim'daki masa testi: USB cikarilinca kart yalniz pille (kart ustundeki 18650) yaklasik
+    5 saat 10 dakika calisti, pil 3,1 V'a dusunce kapandi.
+  - Oneri: 3,55 V'ta "pil azaldi" uyarisi. Yazilimda henuz yok.
+  - Kaynak eski bir Claude oturumunun ozeti; ham kayit yok. Testin tarihi, yazilim surumu ve
+    pilin modeli/kapasitesi dogrulanacak.
+  - Ayrica GitHub'da isi biten #3 (GPS siparisi), #7 (karttan 4G + MQTT) ve #8 (ana yazilim
+    guncellemesi) kapatildi.

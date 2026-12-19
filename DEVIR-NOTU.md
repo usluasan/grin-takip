@@ -36,6 +36,7 @@ UART dağılımı (fw 0.4.0): UART0 = USB konsol (CDC kapalı), UART1 = modem, U
 | ADS1115 + kapasitif toprak nem v1.2 ×2 | I2C | ⏳ sipariş (gelen 20079 dirençli tip, kullanılmayacak) |
 | Kamera | YOK (pinler çakışıyor) — 2. sürüm | karar |
 | Pil | masada kart üstü 18650 yuvası; sahada 21700×2 punta 1S2P + BMS | karar |
+| Pil testi (masada, kart üstü 18650) | USB çıkarıldıktan sonra yalnız pille ~5 sa 10 dk çalıştı; kart ~3,1 V'ta kapandı. Öneri: 3,55 V'ta düşük pil uyarısı (firmware'de henüz yok) | ⚠️ Kasım 2026. Kaynak: eski "GRIN Çim Biçme Takip Sistemi kurulumu" oturumunun özeti; ham kayıt repoda yok. Test tarihi, firmware sürümü, hücre modeli/kapasitesi, gönderim aralığı **doğrulanacak** |
 
 Modem notları (2026-11-21): Güç dalgalanmasında modem AT+CIPRXGET=1 (elle çekme) ayarını unutuyor → fw her 4G kurulumunda yeniden yapıyor (v0.3.1). A7670E-FASE yazılımı A7670M7_V1.11.1'in **kendi TLS'i hiçbir siteyle çalışmıyor** (+CCHOPEN 0,15; HTTPS 715 — cloudflare.com dahil) → TLS ESP32'de (GovoroxSSLClient/mbedTLS). TinyGSM 0.12.0 bu modemde init'te ATV0 gönderiyor (düzeltildi). Modem bir kez tepkisiz kaldı; tam güç kesme (USB + pil) + CAM DIP OFF sonrası düzeldi (hangisinin etkili olduğu ayrılamadı). DIP: CAM=OFF, HUB=ON, 4G=ON, USB=ON (2026-11-21 fotoğraf; HUB/USB işlevi doğrulanacak).
 Bilinen tuzaklar: Serial Monitor açılmadan setup çıktısı kaybolur (setup'ta delay(3000)); VL53L1X reset sonrası 0x2A'da kalır (kod 0x29'a geri alıyor); arka VL53L1X'in pin dizisi ters lehimli (masada kablolar yatık tutulmalı, sahada kablo doğrudan lehim); ön sensörde turuncu koruma filmi vardı (çıkarıldı); breadboard'da kablo yanlış sütuna girince I2C cihazı kaybolur.
@@ -54,7 +55,7 @@ Bilinen tuzaklar: Serial Monitor açılmadan setup çıktısı kaybolur (setup't
 ## 6. Sıradaki işler (öncelik sırası)
 1. ~~Docker + USB köprüsüyle web'de GRIN-01 canlı~~ ✅ 2026-10-14 uçtan uca çalıştı. Not: köprü testinde h_pre/h_post ham mesafe (karar: A, 2026-10-14). 2026-10-15: oturum aç/kapa çalıştı; GPS'siz oturumda alan ve karbon 0 (doğru).
 2. ~~SIM hattı açılınca `09_modem_test`~~ ✅ 2026-10-14: 4G + internet doğrulandı → sırada MQTT doğrudan karttan (sunucu gerekli).
-3. ~~`firmware/grin_module`~~ ✅ 2026-11-21: fw 0.4.0 karta yüklendi, 4G → WSS 443 → sunucu çalışıyor. Açık: GPS I2C takılması (UART'a geçiş kablo kararı Hasan'da), arka ToF görünmüyor, pille saha testi.
+3. ~~`firmware/grin_module`~~ ✅ 2026-11-21: fw 0.4.0 karta yüklendi, 4G → WSS 443 → sunucu çalışıyor. Açık: GPS I2C takılması (UART'a geçiş kablo kararı Hasan'da), arka ToF görünmüyor, pille saha testi (masada pille ~5 sa 10 dk, §3; ayrıntıları doğrulanacak).
 4. RTK gelince: ZED-F9P UART, NTRIP (TUSAGA), fix/hacc → alan hesabı.
 5. ADS1115 + toprak nemi.
 6. Saha kalibrasyonu: montaj yüksekliği (beton), cetvel karşılaştırması, çim yoğunluk katsayısı tartımı.
